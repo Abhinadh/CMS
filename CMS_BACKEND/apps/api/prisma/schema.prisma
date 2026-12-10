@@ -1,0 +1,731 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+  PENDING
+}
+
+model User {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  firstName    String    @map("first_name")
+  lastName     String    @map("last_name")
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+  tokenVersion Int       @default(0) @map("token_version")
+  failedLoginAttempts Int @default(0) @map("failed_login_attempts")
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz
+
+  // Relations
+  userRoles       UserRole[]
+  auditLogs       AuditLog[]
+  activityLogs    ActivityLog[]
+  preferences     CmsPreference[]
+  notifications   Notification[]
+
+  @@map("users")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model Role {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String    @unique
+  description  String?
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model Permission {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String    @unique
+  description  String?
+  resource     String
+  action       String
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model RolePermission {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId       String    @map("role_id") @db.Uuid
+  permissionId String    @map("permission_id") @db.Uuid
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model UserRole {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  roleId       String    @map("role_id") @db.Uuid
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@map("user_roles")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsModule {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String    @unique
+  slug         String    @unique
+  description  String?
+  icon         String?
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  navigation   CmsNavigation[]
+  settings     CmsSetting[]
+
+  @@map("cms_modules")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsSetting {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moduleId     String?   @map("module_id") @db.Uuid
+  key          String    @unique
+  value        String    
+  description  String?
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  module       CmsModule? @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@map("cms_settings")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsPreference {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  key          String
+  value        String    
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@map("cms_preferences")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsNavigation {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moduleId     String?   @map("module_id") @db.Uuid
+  label        String
+  path         String
+  icon         String?
+  parentId     String?   @map("parent_id") @db.Uuid
+  order        Int       @default(0)
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  module       CmsModule?      @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  parent       CmsNavigation?  @relation("NavigationHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children     CmsNavigation[] @relation("NavigationHierarchy")
+
+  @@map("cms_navigation")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model Notification {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  title        String
+  message      String
+  type         String    @default("info") 
+  isRead       Boolean   @default(false) @map("is_read")
+  readAt       DateTime? @map("read_at") @db.Timestamptz
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model AuditLog {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String?   @map("user_id") @db.Uuid
+  action       String    
+  entityName   String    @map("entity_name") 
+  entityId     String?   @map("entity_id") @db.Uuid
+  oldValues    String?   @map("old_values") 
+  newValues    String?   @map("new_values") 
+  ipAddress    String?   @map("ip_address")
+  userAgent    String?   @map("user_agent")
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model ActivityLog {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String?   @map("user_id") @db.Uuid
+  activity     String
+  metadata     String?   
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  // Relations
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("activity_logs")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model FeatureFlag {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key          String    @unique
+  description  String?
+  isEnabled    Boolean   @default(false) @map("is_enabled")
+  rules        String?   
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  @@map("feature_flags")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model SystemConfiguration {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key          String    @unique
+  value        String    
+  description  String?
+  
+  // Standard columns
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+  status       Status    @default(ACTIVE)
+  version      Int       @default(1)
+
+  @@map("system_configuration")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+enum FieldType {
+  TEXT
+  TEXTAREA
+  NUMBER
+  BOOLEAN
+  DATE
+  DATETIME
+  EMAIL
+  PASSWORD
+  JSON
+  RICH_TEXT
+  SELECT
+  MULTI_SELECT
+  UPLOAD
+  ARRAY 
+  RELATION
+}
+
+enum RelationType {
+  ONE_TO_ONE
+  ONE_TO_MANY
+  MANY_TO_ONE
+  MANY_TO_MANY
+}
+
+enum ValidationType {
+  REQUIRED
+  MIN
+  MAX
+  REGEX
+  EMAIL
+  UNIQUE
+}
+
+enum IndexType {
+  NORMAL
+  UNIQUE
+  COMPOSITE
+}
+
+model CmsCollection {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  slug        String    @unique
+  tableName   String    @unique @map("table_name")
+  description String?
+  icon        String?
+  
+  // Standard columns
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  status      Status    @default(ACTIVE)
+  version     Int       @default(1)
+
+  // Relations
+  fields               CmsField[]
+  sourceRelationships  CmsRelationship[] @relation("SourceCollection")
+  targetRelationships  CmsRelationship[] @relation("TargetCollection")
+  indexes              CmsIndex[]
+  schemaMigrations     CmsSchemaMigration[]
+
+  @@map("cms_collections")
+  @@index([slug])
+  @@index([tableName])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsSchemaMigration {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collectionId String   @map("collection_id") @db.Uuid
+  sql          String   @db.Text
+  status       String
+  executedAt   DateTime @default(now()) @map("executed_at") @db.Timestamptz
+  executedBy   String?  @map("executed_by") @db.Uuid
+
+  // Relations
+  collection   CmsCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@map("cms_schema_migrations")
+  @@index([collectionId])
+}
+
+
+model CmsField {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collectionId  String    @map("collection_id") @db.Uuid
+  fieldName     String    @map("field_name")
+  displayName   String    @map("display_name")
+  fieldType     FieldType @map("field_type")
+  description   String?
+  required      Boolean   @default(false)
+  unique        Boolean   @default(false)
+  indexed       Boolean   @default(false)
+  defaultValue  Json?     @map("default_value")
+  settings      Json?     @map("settings")
+
+  // Standard columns
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  status      Status    @default(ACTIVE)
+  version     Int       @default(1)
+
+  // Relations
+  collection  CmsCollection    @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  validations CmsValidation[]
+
+  @@unique([collectionId, fieldName])
+  @@map("cms_fields")
+  @@index([collectionId])
+  @@index([fieldName])
+  @@index([fieldType])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsRelationship {
+  id                  String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceCollectionId  String       @map("source_collection_id") @db.Uuid
+  targetCollectionId  String       @map("target_collection_id") @db.Uuid
+  relationType        RelationType @map("relation_type")
+  relationName        String       @map("relation_name")
+
+  // Standard columns
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  status      Status    @default(ACTIVE)
+  version     Int       @default(1)
+
+  // Relations
+  sourceCollection    CmsCollection @relation("SourceCollection", fields: [sourceCollectionId], references: [id], onDelete: Cascade)
+  targetCollection    CmsCollection @relation("TargetCollection", fields: [targetCollectionId], references: [id], onDelete: Cascade)
+
+  @@map("cms_relationships")
+  @@index([sourceCollectionId])
+  @@index([targetCollectionId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsValidation {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fieldId         String         @map("field_id") @db.Uuid
+  validationType  ValidationType @map("validation_type")
+  validationValue Json           @map("validation_value")
+  message         String?
+
+  // Standard columns
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  status      Status    @default(ACTIVE)
+  version     Int       @default(1)
+
+  // Relations
+  field       CmsField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldId, validationType])
+  @@map("cms_validations")
+  @@index([fieldId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsIndex {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collectionId  String    @map("collection_id") @db.Uuid
+  fields        Json      @map("fields")
+  indexType     IndexType @map("index_type")
+
+  // Standard columns
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  status      Status    @default(ACTIVE)
+  version     Int       @default(1)
+
+  // Relations
+  collection    CmsCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@map("cms_indexes")
+  @@index([collectionId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+enum MenuType {
+  CMS
+  APPLICATION
+}
+
+enum MenuStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model CmsMenu {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  slug        String     @unique
+  description String?
+  menuType    MenuType   @map("menu_type")
+  isDefault   Boolean    @default(false) @map("is_default")
+  status      MenuStatus @default(ACTIVE)
+  
+  // Standard columns
+  createdBy   String?    @map("created_by") @db.Uuid
+  updatedBy   String?    @map("updated_by") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz
+  version     Int        @default(1)
+
+  // Relations
+  menuItems   CmsMenuItem[]
+
+  @@map("cms_menus")
+  @@index([slug])
+  @@index([menuType])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsMenuItem {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  menuId         String      @map("menu_id") @db.Uuid
+  parentId       String?     @map("parent_id") @db.Uuid
+  title          String
+  route          String
+  icon           String?
+  moduleSlug     String?     @map("module_slug")
+  permissionCode String?     @map("permission_code")
+  featureFlag    String?     @map("feature_flag")
+  sortOrder      Int         @default(0) @map("sort_order")
+  isVisible      Boolean     @default(true) @map("is_visible")
+  isExternal     Boolean     @default(false) @map("is_external")
+  externalUrl    String?     @map("external_url")
+  status         MenuStatus  @default(ACTIVE)
+
+  // Standard columns
+  createdBy      String?     @map("created_by") @db.Uuid
+  updatedBy      String?     @map("updated_by") @db.Uuid
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz
+  version        Int         @default(1)
+
+  // Relations
+  menu           CmsMenu     @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parent         CmsMenuItem? @relation("MenuItemHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children       CmsMenuItem[] @relation("MenuItemHierarchy")
+
+  @@map("cms_menu_items")
+  @@index([menuId])
+  @@index([parentId])
+  @@index([route])
+  @@index([permissionCode])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model CmsForm {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  title       String
+  slug        String    @unique
+  description String?
+  schema      Json
+  
+  // Standard columns
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  status      Status    @default(ACTIVE)
+  version     Int       @default(1)
+
+  @@map("cms_forms")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+model UiTheme {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String    @unique
+  primaryColor    String    @map("primary_color")
+  radius          String
+  borderWidth     String    @map("border_width")
+  fontFamily      String    @map("font_family")
+  shadowPreset    String    @map("shadow_preset")
+  transitionSpeed String    @map("transition_speed")
+  config          Json
+  isPublished     Boolean   @default(false) @map("is_published")
+
+  // Standard columns
+  createdBy       String?   @map("created_by") @db.Uuid
+  updatedBy       String?   @map("updated_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+  status          Status    @default(ACTIVE)
+  version         Int       @default(1)
+
+  @@map("ui_themes")
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([deletedAt])
+}
+
+
+

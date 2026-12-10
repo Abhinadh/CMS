@@ -1,0 +1,42 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type DynamicGraphQLRecord {
+  id: ID!
+  status: String
+  createdAt: DateTime
+  updatedAt: DateTime
+  data: JSON!
+  relations: JSON!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+type DynamicGraphQLPageMeta {
+  page: Int!
+  limit: Int!
+  total: Int!
+}
+
+type DynamicGraphQLCollection {
+  items: [DynamicGraphQLRecord!]!
+  meta: DynamicGraphQLPageMeta!
+  selectedFields: [String!]!
+  includedRelations: [String!]!
+}
+
+type Query {
+  getCollectionContent(slug: String!, page: Float, limit: Float, filter: JSON, fields: [String!]): JSON!
+  getCollectionRecord(slug: String!, id: String!, filter: JSON, fields: [String!]): JSON
+  dynamicCollection(slug: String!, page: Int, limit: Int, filter: JSON, fields: [String!]): DynamicGraphQLCollection!
+  dynamicRecord(slug: String!, id: String!, filter: JSON, fields: [String!]): DynamicGraphQLRecord
+}
