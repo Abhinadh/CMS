@@ -41,10 +41,18 @@ async function bootstrap() {
     if (corsCache && Date.now() < corsCache.expires) {
       return corsCache.value;
     }
-    const config = await prisma.systemConfiguration.findUnique({
-      where: { key: 'cors_allowed_origins' }
-    });
-    const value = config?.value || process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : '*');
+    let configuredOrigins: string | undefined;
+    try {
+      const config = await prisma.systemConfiguration.findUnique({
+        where: { key: 'cors_allowed_origins' }
+      });
+      configuredOrigins = config?.value || undefined;
+    } catch (error: any) {
+      // Keep the API reachable before the first database migration has created
+      // system_configuration. The environment setting remains the fallback.
+      if (error?.code !== 'P2021') throw error;
+    }
+    const value = configuredOrigins || process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : '*');
     corsCache = { value, expires: Date.now() + 60_000 };
     return value;
   };
