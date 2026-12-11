@@ -8,8 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  test-and-build:
-    name: Test API and build apps
+  backend:
+    name: Test API and build admin
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,3 +41,29 @@ jobs:
       - name: Build admin
         run: pnpm run build:admin
 
+  frontend:
+    name: Test and build React frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CMS_FRONTEND
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.9
+          run_install: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: CMS_FRONTEND/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test API client
+        run: pnpm test
+      - name: Build React app
+        run: pnpm build
