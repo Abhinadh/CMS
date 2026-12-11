@@ -133,6 +133,10 @@ pnpm run dev:api
 pnpm run dev:admin
 ```
 
+### React frontend
+
+The React API test app lives alongside this folder in [`../CMS_FRONTEND`](../CMS_FRONTEND/README.md). Start the API and database, then run `pnpm install` and `pnpm dev` inside `CMS_FRONTEND`. Open [http://localhost:5173](http://localhost:5173). Its local Vite proxy forwards API requests to port 4000. If you configure the app to call the API directly, allow `http://localhost:5173` in `CORS_ORIGIN` (or the `cors_allowed_origins` system setting).
+
 ---
 
 ## 🧪 Testing & Verification
